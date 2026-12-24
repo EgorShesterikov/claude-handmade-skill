@@ -1,6 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
+const { findLocal, sameLocal } = require("./locals.js");
 
 const TYPE_KINDS = new Set(["class", "struct", "interface", "enum", "record"]);
 const NOT_NAMES = new Set(("abstract as async await base bool break byte case catch char checked class const continue decimal default delegate do double else enum event " +
@@ -10,7 +11,9 @@ const NOT_NAMES = new Set(("abstract as async await base bool break byte case ca
 const MAX_USAGES = 600;
 const MASK = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|\$?@\$?"(?:[^"]|"")*"|\$?"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])+'|^[ \t]*#[^\n]*/gm;
 
-const mask = text => text.replace(MASK, m => m.replace(/[^\n]/g, " "));
+const blank = text => text.replace(/[^\n]/g, " ");
+const inString = text => text.split(/(\{\{|\{[^{}"]*\})/).map(part => /^\{[^{]/.test(part) ? "(" + part.slice(1, -1).replace(/(^[^?]*):[^:]*$/, (m, value) => value + blank(m.slice(value.length))) + ")" : blank(part)).join("");
+const mask = text => text.replace(MASK, m => /^(\$@?|@\$)"/.test(m) ? inString(m) : blank(m));
 const clean = text => text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
 const simple = type => (type || "").replace(/<.*$/s, "").replace(/[?\[\]\s]/g, "").split(".").pop();
 
@@ -138,8 +141,10 @@ function packageFiles(root) {
 }
 
 class CodeIndex {
-  constructor(root, overlay) {
+  constructor(root, overlay, before = new Map()) {
     this.root = root;
+    this.before = before;
+    this.parsedBefore = new Map();
     this.overlay = overlay;
     this.files = new Map();
     this.typesByName = new Map();
@@ -275,18 +280,81 @@ class CodeIndex {
     const receiver = this.receiverType(parsed, offset);
     if (receiver) return this.types(receiver).length ? { owner: receiver } : { foreign: receiver };
     if (receiver === null) return {};
+    const named = /[(,]\s*$/.test(parsed.code.slice(Math.max(0, offset - 60), offset)) && /^\s*:(?!:)/.test(parsed.code.slice(offset + name.length, offset + name.length + 40));
+    if (named || findLocal(parsed, offset, name, this.ownerAt(parsed, offset))) return { local: true };
     for (let t = this.ownerAt(parsed, offset); t; t = t.outer) if (this.findMember(t.name, name)) return { owner: t.name };
     return this.types(name).length ? { type: name } : {};
   }
 
-  async symbol(file, line, column, name) {
+  parsed(file, old) {
+    if (!old) return this.files.get(file);
+    if (!this.parsedBefore.has(file) && this.before.get(file)) this.parsedBefore.set(file, parseFile(file, this.before.get(file)));
+    return this.parsedBefore.get(file);
+  }
+
+  async same(file, line, column, name, old) {
     await this.ready;
-    const parsed = this.files.get(file);
+    const parsed = this.parsed(file, old);
+    const offset = parsed && /^[A-Za-z_]\w*$/.test(name) ? parsed.starts[line - 1] + column : -1;
+    if (!(offset >= 0) || parsed.code.substr(offset, name.length) !== name || NOT_NAMES.has(name)) return null;
+    const other = this.parsed(file, !old);
+    const local = findLocal(parsed, offset, name, this.ownerAt(parsed, offset));
+    const place = (p, at) => {
+      const at1 = lineAt(p.starts, at);
+      return [at1, at - p.starts[at1 - 1]];
+    };
+    const target = local ? null : this.resolve(parsed, offset, name);
+    const verdict = target && this.judge(name, target);
+    const all = p => [...p.code.matchAll(new RegExp("(?<![\\w@])" + name + "(?!\\w)", "g"))].map(m => m.index).filter(at => {
+      const found = verdict(p, at);
+      return found === "yes" || found === "maybe" && !target.owner;
+    });
+    const here = (local ? local.offsets : all(parsed)).map(at => place(parsed, at));
+    const there = other ? (local ? sameLocal(other, local, name) : all(other)).map(at => place(other, at)) : [];
+    return { name, local: Boolean(local), declared: local ? place(parsed, local.at) : null, now: old ? there : here, old: old ? here : there };
+  }
+
+  judge(name, target) {
+    if (target.type) return (p, at) => {
+      const r = this.resolve(p, at, name);
+      return r.type || !r.owner && !r.foreign && !r.local ? "yes" : "no";
+    };
+    const family = target.owner ? this.family(name, target.owner) : null;
+    return (p, at) => {
+      const r = this.resolve(p, at, name);
+      if (r.type || r.local) return "no";
+      if (target.foreign) return r.foreign === target.foreign ? "yes" : "no";
+      if (!family) return "maybe";
+      return r.owner ? family.has(r.owner) ? "yes" : "no" : r.foreign ? "no" : "maybe";
+    };
+  }
+
+  family(name, owner) {
+    const all = this.membersByName.get(name) || [];
+    const up = [owner, ...this.parents(owner)];
+    const roots = up.filter(t => all.some(m => m.owner.name === t));
+    const family = new Set(up);
+    for (const root of roots.length ? roots : [owner]) for (const child of this.children(root)) family.add(child);
+    return family;
+  }
+
+  localInfo(parsed, local, name, old) {
+    const lines = [...new Set(local.offsets.filter(at => at !== local.at).map(at => lineAt(parsed.starts, at)))];
+    const row = line => ({ file: parsed.file, local: true, old: Boolean(old), line, text: this.lineText(parsed, line) });
+    return { name, title: name, kind: local.kind, local: true, exact: true, defs: [{ name, kind: local.kind, rank: 0, ...row(lineAt(parsed.starts, local.at)) }],
+      parents: [], children: [], usages: lines.map(row), maybe: [], total: local.offsets.length - 1 };
+  }
+
+  async symbol(file, line, column, name, old) {
+    await this.ready;
+    const parsed = this.parsed(file, old);
     if (NOT_NAMES.has(name) || !/^[A-Za-z_]\w*$/.test(name)) return null;
     const offset = parsed && line ? (parsed.starts[line - 1] || 0) + column : -1;
     if (offset < 0 || parsed.text.substr(offset, name.length) !== name)
       return this.types(name).length ? this.typeInfo(name) : this.memberInfo(name, {});
     if (parsed.code.substr(offset, name.length) !== name) return null;
+    const local = findLocal(parsed, offset, name, this.ownerAt(parsed, offset));
+    if (local) return this.localInfo(parsed, local, name, old);
     const target = this.resolve(parsed, offset, name);
     return target.type ? this.typeInfo(name) : this.memberInfo(name, target);
   }
@@ -322,10 +390,7 @@ class CodeIndex {
     };
     const parents = walk(key => [...new Set(this.types(key).flatMap(t => t.bases))].map(b => this.types(b).length ? this.typeNode(this.types(b)[0]) : { name: b, kind: "library" }), name);
     const children = walk(key => (this.childrenByName.get(key) || []).map(t => this.typeNode(t)), name);
-    const usages = this.usages(name, (parsed, offset) => {
-      const r = this.resolve(parsed, offset, name);
-      return r.type || !r.owner && !r.foreign ? "yes" : "no";
-    });
+    const usages = this.usages(name, this.judge(name, { type: name }));
     return { name, title: name, kind: this.types(name)[0].kind, defs: this.types(name).map(t => this.typeNode(t)), parents, children, ...usages };
   }
 
@@ -336,20 +401,12 @@ class CodeIndex {
     let rank = () => 0;
     if (target.owner) {
       const up = [target.owner, ...this.parents(target.owner)];
-      const roots = up.filter(t => all.some(m => m.owner.name === t));
-      family = new Set(up);
-      for (const root of roots.length ? roots : [target.owner]) for (const child of this.children(root)) family.add(child);
+      family = this.family(name, target.owner);
       defs = all.filter(m => family.has(m.owner.name));
       rank = m => m.owner.name === target.owner ? 0 : up.includes(m.owner.name) ? 1 : 2;
       defs.sort((a, b) => rank(a) - rank(b));
     } else if (target.foreign) defs = [];
-    const usages = this.usages(name, (p, at) => {
-      const r = this.resolve(p, at, name);
-      if (r.type) return "no";
-      if (target.foreign) return r.foreign === target.foreign ? "yes" : "no";
-      if (!family) return "maybe";
-      return r.owner ? family.has(r.owner) ? "yes" : "no" : r.foreign ? "no" : "maybe";
-    });
+    const usages = this.usages(name, this.judge(name, target));
     const main = defs[0];
     if (!main && !usages.usages.length) return null;
     return {

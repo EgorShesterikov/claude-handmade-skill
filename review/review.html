@@ -6,9 +6,9 @@
 <title>Ревью</title>
 <style>
 :root{color-scheme:light dark;--bg:#fff;--panel:#f6f7f9;--line:#dfe2e7;--text:#1d2126;--mute:#626a75;--accent:#1f66d1;--on:#fff;
---add:#e7f6ea;--addn:#cdebd3;--del:#fdecec;--deln:#f8d3d3;--note:#fff8df;--noteb:#e2c866;--kw:#8a2fb0;--str:#1a6f3c;--com:#6d7681;--type:#0b6a86;--card:#fff;--me:#dce8fc;--meb:#b3cdf5;--ok:#1a7f43}
+--add:#e7f6ea;--addn:#cdebd3;--del:#fdecec;--deln:#f8d3d3;--note:#fff8df;--noteb:#e2c866;--kw:#8a2fb0;--str:#1a6f3c;--com:#6d7681;--type:#0b6a86;--card:#fff;--me:#dce8fc;--meb:#b3cdf5;--ok:#1a7f43;--same:#cfe0fd;--gone:#b42b2b}
 @media(prefers-color-scheme:dark){:root{--bg:#17191c;--panel:#1f2226;--line:#33383f;--text:#e3e6ea;--mute:#9aa3ae;--accent:#6ea8ff;--on:#0d1420;
---add:#16301f;--addn:#1d4429;--del:#391d1f;--deln:#52272a;--note:#2f2a17;--noteb:#7d6a2a;--kw:#d59bf0;--str:#8fd0a2;--com:#8b949e;--type:#7fcbe0;--card:#1f2226;--me:#24406b;--meb:#355a93;--ok:#6fcf94}}
+--add:#16301f;--addn:#1d4429;--del:#391d1f;--deln:#52272a;--note:#2f2a17;--noteb:#7d6a2a;--kw:#d59bf0;--str:#8fd0a2;--com:#8b949e;--type:#7fcbe0;--card:#1f2226;--me:#24406b;--meb:#355a93;--ok:#6fcf94;--same:#2b4d80;--gone:#f28b8b}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,"Segoe UI",sans-serif}
 button,textarea,input{font:inherit;color:inherit}
@@ -39,6 +39,9 @@ aside{position:sticky;top:var(--top,51px);height:calc(100vh - var(--top,51px));d
 #tree a{display:flex;gap:7px;padding:3px 6px 3px 18px;color:inherit;text-decoration:none;border-radius:5px}
 #tree a.seen{color:var(--mute)}
 #tree a.here{background:var(--bg);box-shadow:inset 2px 0 var(--accent)}
+.diffs{display:flex;gap:5px;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}.diffs b{font-weight:400;color:var(--ok)}.diffs i{font-style:normal;color:var(--gone)}
+#tree a.new .name{color:var(--ok);font-weight:600}#tree a.gone .name{color:var(--gone);text-decoration:line-through}
+#tree a.new.seen .name,#tree a.gone.seen .name{font-weight:400;opacity:.65}
 .cnt{background:var(--note);border:1px solid var(--noteb);border-radius:9px;padding:0 6px;font-size:12px;line-height:17px;height:19px}
 .cnt:empty{display:none}
 .fold{border:0;background:none;padding:0 3px;width:20px;color:var(--mute);transition:transform .12s}
@@ -58,6 +61,11 @@ section{border:1px solid var(--line);border-radius:8px;margin-bottom:12px;scroll
 .gap{color:var(--mute);background:var(--panel);padding:2px 10px 2px 84px;display:flex;gap:14px;font-family:system-ui,"Segoe UI",sans-serif}
 .ctrl .i{cursor:pointer}.ctrl .i:hover,.i.picked{text-decoration:underline;text-underline-offset:3px}
 .i.picked{background:var(--note)}
+::highlight(same){background-color:var(--same)}::highlight(declared){background-color:var(--same);text-decoration:underline 2px var(--accent)}::highlight(current){background-color:var(--accent);color:var(--on)}
+#navTools{display:flex;gap:8px;align-items:center;white-space:nowrap}
+.same{display:flex;gap:2px;align-items:center;white-space:nowrap;font-size:12.5px;direction:ltr;background:var(--same);border-radius:6px;padding:0 3px 0 8px}
+.same b{font:600 12.5px ui-monospace,Consolas,monospace;max-width:180px;overflow:hidden;text-overflow:ellipsis}.same span{margin:0 4px 0 6px;font-variant-numeric:tabular-nums}
+.same button{border:0;background:none;padding:1px 6px}.same button:hover{background:#0002}
 #menu{position:fixed;z-index:9;min-width:250px;padding:5px;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 22px #0004}
 #menu button{display:flex;gap:18px;width:100%;border:0;background:none;padding:6px 10px;border-radius:5px;text-align:left}
 #menu button:hover:not(:disabled),#menu button:focus-visible{background:var(--panel)}
@@ -105,10 +113,18 @@ section{border:1px solid var(--line);border-radius:8px;margin-bottom:12px;scroll
 .noteHead .first{flex:1 1 120px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .noteHead button{padding:2px 9px;font-size:12.5px;color:var(--text)}.noteHead .link{padding:2px 4px;color:var(--mute)}.noteHead .link:hover{color:var(--accent)}
 .noteHead .ok{color:var(--ok);font-weight:600}
+.noteHead .turnNote{border:0;background:none;padding:0 3px;margin-left:-6px;width:20px;color:var(--mute)}.noteHead .turnNote[aria-expanded=false]{transform:rotate(-90deg)}
+.noteHead .first.can{cursor:pointer}.folded .first{color:var(--text)}
 .noteBody{padding:2px 12px 11px}
 .was{margin:0 0 9px;font-size:12.5px;color:var(--mute)}.was summary{cursor:pointer}
 .note textarea,#general{display:block;width:100%;min-height:62px;resize:vertical;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:7px 10px}
 .note textarea.say{min-height:38px;height:38px}.note textarea.say:focus,.note textarea.say:not(:placeholder-shown){height:auto;min-height:62px}
+.rows.split{min-width:0}.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.half{min-width:0}.half+.half{border-left:1px solid var(--line)}.half:empty{background:var(--panel)}
+.split .src{tab-size:2;white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}.half:first-child .no:nth-child(2),.half:last-child .no:first-child{display:none}
+.half .note{position:static;width:auto;margin:8px}
+.modes{display:flex}.modes button{border-radius:0;margin-left:-1px}.modes button:first-child{border-radius:6px 0 0 6px;margin:0}.modes button:last-child{border-radius:0 6px 6px 0}
+.modes button[aria-pressed=true]{background:var(--same);font-weight:600}
 .lost{padding:2px 0;border-bottom:1px solid var(--line)}
 #common{border:1px solid var(--line);border-radius:8px;padding:12px;scroll-margin-top:calc(var(--top,51px) + 8px);max-width:900px}
 #common h2{font-size:14px;margin:0 0 10px}
@@ -147,6 +163,7 @@ select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--li
 <button id="side" aria-expanded="true" aria-label="Показать или скрыть файлы">☰</button>
 <h1 id="title"></h1>
 <span class="mute" id="stat"></span>
+<span class="modes" role="group" aria-label="Вид диффа"><button data-mode="list" title="Одним списком">Списком</button><button data-mode="split" title="Старое слева, новое справа">Рядом</button></span>
 <select id="view" aria-label="Что показать" hidden></select>
 <button id="answer" hidden></button>
 <button id="next">След. открытый</button>
@@ -219,6 +236,7 @@ function paint(target, text, file) {
 }
 
 const views = [];
+let same = null, sameAsk = 0;
 const talks = new Map();
 let pending = {}, partial = {}, threads = D.threads || {};
 
@@ -307,19 +325,27 @@ function drawTalk(id) {
   const key = list.length + "/" + (pending[id] || "") + "/" + (partial[id] || "").length;
   if (talk.dataset.key === key) return;
   talk.dataset.key = key;
-  const last = list.map(m => m.who).lastIndexOf("me"), out = c ? [message({ who: "me", text: c.text })] : [];
+  let answer = list.map(m => m.who).lastIndexOf("claude");
+  while (answer > 0 && list[answer - 1].who === "claude") answer--;
+  const mine = list.map(m => m.who).lastIndexOf("me"), spot = () => talk.offsetParent ? talk.querySelector('[data-at="' + mine + '"]')?.getBoundingClientRect().top : undefined;
+  const was = spot(), out = c ? [message({ who: "me", text: c.text })] : [];
   let round = c ? c.round : (list[0] || {}).round;
   list.forEach((m, i) => {
     if (m.round && round && m.round !== round) out.push(el("div", "turn", "Раунд " + m.round));
     round = m.round || round;
-    out.push(message(m, id + i, i < last || Boolean(partial[id] || pending[id]) && i < list.length - 1));
+    const msg = message(m, id + i, i < answer);
+    msg.dataset.at = i;
+    out.push(msg);
   });
   if (partial[id]) out.push(message({ who: "claude", text: partial[id], live: true }));
   else if (pending[id]) out.push(el("div", "wait", { read: "Claude отвечает…", helper: "Субагент разбирается…", copy: "Claude смотрит код…", failed: "Копия чата не запустилась, вопрос ушёл в основной чат" }[pending[id]] || "Отправлено, Claude сейчас заберёт вопрос"));
   talk.replaceChildren(...out);
+  if (was > 0 && was < innerHeight) scrollBy(0, spot() - was);
+  talk.dispatchEvent(new Event("drawn"));
 }
 
-const typing = () => [...document.querySelectorAll(".note textarea")].some(a => a.offsetParent && a.value.trim());
+const says = new Map();
+const typing = () => [...document.querySelectorAll(".note textarea"), ...says.values()].some(a => (a.offsetParent || a.closest(".note") === null) && a.value.trim());
 async function poll() {
   let data;
   try {
@@ -355,24 +381,45 @@ function noteView(c, anchor, row) {
   c.id = c.id || Math.random().toString(36).slice(2, 10);
   const box = el("div", "note"), talk = el("div", "talk");
   talk.setAttribute("aria-live", "polite");
-  let open = isOpen(c);
-  talk.addEventListener("show", () => { if (!open) { open = true; show(); } });
+  const count = () => (threads[c.id] || []).length;
+  let open = isOpen(c) && !(c.folded > count());
+  const fold = value => {
+    open = !value;
+    if (!frozen && isOpen(c)) { c.folded = value ? count() + 1 : 0; save(); }
+    show();
+  };
+  talk.addEventListener("show", () => { if (!open) fold(false); });
+  talk.addEventListener("drawn", () => { if (!open) news(); });
+  const badge = el("span", "tag");
+  const news = () => {
+    const list = threads[c.id] || [], fresh = isOpen(c) && c.folded && c.folded <= list.length && list[list.length - 1].who === "claude";
+    const busy = pending[c.id] && pending[c.id] !== "failed", unsent = says.get(c.id)?.value.trim();
+    badge.textContent = busy ? "Claude отвечает…" : fresh ? "Новый ответ" : unsent ? "Не отправлено" : list.length ? list.length + " " + plural(list.length, "сообщение", "сообщения", "сообщений") : "";
+    badge.hidden = !badge.textContent;
+    badge.classList.toggle("hot", Boolean(!busy && (fresh || unsent)));
+  };
   if (row) row.classList.add("on");
   const saved = () => state.comments.includes(c);
-  const remove = () => { talks.delete(c.id); box.remove(); if (row && !state.comments.some(x => x.path === c.path && sameSide(x, c.side) && x.line === c.line)) row.classList.remove("on"); };
+  const remove = () => { talks.delete(c.id); says.delete(c.id); box.remove(); if (row && !state.comments.some(x => x.path === c.path && sameSide(x, c.side) && x.line === c.line)) row.classList.remove("on"); };
   const button = (cls, text, run) => { const b = el("button", cls, text); b.onclick = run; return b; };
   const show = () => {
     const head = el("div", "noteHead"), first = el("span", "first");
     box.classList.toggle("done", !isOpen(c));
+    box.classList.toggle("folded", !open);
+    const turn = button("turnNote", "▾", () => fold(open)), hint = open ? "Свернуть тред" : "Развернуть тред";
+    turn.title = hint; turn.setAttribute("aria-label", hint); turn.setAttribute("aria-expanded", open);
+    first.classList.add("can"); first.title = hint; first.onclick = () => fold(open);
+    head.append(turn);
     if (!isOpen(c)) head.append(el("span", "ok", "✓ Решено"));
     if (c.was) { const tag = el("span", "tag hot", "Устарело"); tag.title = "Строку с тех пор изменили"; head.append(tag); }
     first.textContent = open ? "Строка " + c.line + (c.round && c.round < D.round ? ", с раунда " + c.round : "") : c.text.split("\n")[0];
     head.append(first);
-    if (!isOpen(c)) head.append(button("link", open ? "Свернуть" : "Показать", () => { open = !open; show(); }));
+    if (!open) { news(); head.append(badge); }
     if (!frozen && open && isOpen(c) && c.round === D.round) head.append(button("link", "Изменить", write),
       button("link", "Удалить", () => { state.comments = state.comments.filter(x => x !== c); remove(); save(); }));
     if (!frozen) head.append(button("", isOpen(c) ? "Решено" : "Открыть снова", () => {
       c.resolved = isOpen(c) ? D.round : 0;
+      c.folded = 0;
       open = isOpen(c);
       show(); save();
     }));
@@ -392,7 +439,10 @@ function noteView(c, anchor, row) {
     box.append(body);
   };
   const composer = () => {
+    const kept = says.get(c.id);
+    if (kept) return [kept, kept.bar];
     const area = el("textarea", "say");
+    says.set(c.id, area);
     area.placeholder = "Ответить";
     area.title = "Enter отправляет, Shift+Enter переносит строку";
     area.setAttribute("aria-label", "Вопрос Claude по строке " + c.line);
@@ -410,6 +460,7 @@ function noteView(c, anchor, row) {
     };
     const line = el("div", "bar");
     line.append(button("main", "Спросить", go), attachable(area));
+    area.bar = line;
     return [area, line];
   };
   const write = () => {
@@ -448,12 +499,79 @@ function noteView(c, anchor, row) {
 const drawn = new Set();
 const sameSide = (c, side) => (c.side === "-") === (side === "-");
 
-const STEP = 20;
+function toSplit(box) {
+  const items = [], flush = () => {
+    if (!items.length) return;
+    const place = items[0].nodes[0], pairs = [];
+    const pair = (left, right, start) => {
+      const line = el("div", "pair" + (start ? " start" : "")), halves = [el("div", "half"), el("div", "half")];
+      line.append(...halves);
+      pairs.push([line, halves, left, right]);
+    };
+    for (let k = 0; k < items.length;) {
+      if (items[k].side === " ") {
+        const { nodes } = items[k++], row = nodes[0], twin = el("div", "row");
+        twin.append(...[...row.children].filter(x => !x.classList.contains("plus")).map(x => x.cloneNode(true)));
+        twin.of = row; row.twin = twin;
+        pair([twin], nodes);
+        continue;
+      }
+      const old = [], now = [];
+      while (items[k]?.side === "-") old.push(items[k++].nodes);
+      while (items[k]?.side === "+") now.push(items[k++].nodes);
+      for (let i = 0; i < Math.max(old.length, now.length); i++) pair(old[i] || [], now[i] || [], !i);
+    }
+    place.before(...pairs.map(p => p[0]));
+    for (const [, halves, left, right] of pairs) { halves[0].append(...left); halves[1].append(...right); }
+    items.length = 0;
+  };
+  for (const node of [...box.children])
+    if (node.classList.contains("row")) items.push({ side: node.classList.contains("d") ? "-" : node.classList.contains("a") ? "+" : " ", nodes: [node] });
+    else if (node.classList.contains("note") && items.length) items[items.length - 1].nodes.push(node);
+    else flush();
+  flush();
+}
+function toList(box) {
+  const pairs = [...box.children].filter(x => x.classList.contains("pair"));
+  for (let k = 0; k < pairs.length;) {
+    const block = [pairs[k++]], change = block[0].classList.contains("start");
+    while (change && pairs[k] && block[block.length - 1].nextElementSibling === pairs[k] && !pairs[k].classList.contains("start") && !pairs[k].querySelector(".row")?.of) block.push(pairs[k++]);
+    const kids = side => block.flatMap(p => [...p.children[side].children]).filter(x => !x.of);
+    block[0].before(...kids(0), ...kids(1));
+    for (const p of block) p.remove();
+  }
+  for (const row of box.querySelectorAll(".row")) delete row.twin;
+}
+let mode = D.prefs.mode === "split" ? "split" : "list";
+function applyMode() {
+  for (const b of document.querySelectorAll("[data-mode]")) b.setAttribute("aria-pressed", b.dataset.mode === mode);
+  for (const v of views) {
+    const rows = v.sec.querySelector(".rows"), split = mode === "split" && v.f.status === "changed";
+    if (!rows || rows.classList.contains("split") === split) continue;
+    split ? toSplit(rows) : toList(rows);
+    rows.classList.toggle("split", split);
+  }
+  paintSame();
+}
+for (const b of document.querySelectorAll("[data-mode]")) b.onclick = () => {
+  if (mode === b.dataset.mode) return;
+  const top = $("shell").getBoundingClientRect().top < 0 ? document.querySelector("header").offsetHeight + 45 : 0;
+  const near = top && [...document.querySelectorAll("#files .row")].find(r => !r.of && r.offsetParent && r.getBoundingClientRect().top >= top), was = near && near.getBoundingClientRect().top;
+  mode = b.dataset.mode;
+  side.mode = mode;
+  post("/prefs", side).catch(() => {});
+  applyMode();
+  applyNav(false);
+  if (near) scrollBy(0, near.getBoundingClientRect().top - was);
+};
+
+const STEP = 20, NEAR = 3;
 function drawRow(f, r, into) {
   const row = el("div", "row" + (r.t === "+" ? " a" : r.t === "-" ? " d" : ""));
   const src = el("span", "src"); paint(src, r.s, f.path);
   const side = r.t, line = r.t === "-" ? r.o : r.n;
   if (r.n) row.dataset.line = r.n;
+  else row.dataset.old = r.o;
   const plus = el("button", "plus", "+");
   plus.tabIndex = -1;
   plus.setAttribute("aria-label", "Замечание к строке " + line);
@@ -477,14 +595,22 @@ function gapView(f, lines, from, to, delta, head, first, last) {
   const take = (count, up) => {
     const n = Math.min(count, to - from + 1), start = up ? to - n + 1 : from, part = document.createDocumentFragment();
     for (let i = start; i < start + n; i++) drawRow(f, { t: " ", o: i + delta, n: i, s: lines[i - 1] }, part);
+    if (box.parentElement.classList.contains("split")) toSplit(part);
     if (up) { box.after(part); to -= n; } else { box.before(part); from += n; }
     draw();
+    paintSame();
   };
   draw();
   return { box, has: line => line >= from && line <= to, reveal: line => {
     const down = line - from + 1, up = to - line + 1;
-    take((first || !last && up < down ? up : down) + 3, first || !last && up < down);
-  } };
+    if (Math.min(down, up) <= NEAR * 2) { take(Math.min(down, up) + NEAR, up < down); return null; }
+    const rest = gapView(f, lines, line - NEAR, to, delta, head, false, last);
+    box.after(rest.box);
+    to = line - NEAR - 1; head = ""; last = false;
+    draw();
+    rest.take(NEAR * 2 + 1);
+    return rest;
+  }, take: count => take(count, false) };
 }
 
 for (const [i, f] of D.files.entries()) {
@@ -515,7 +641,7 @@ for (const [i, f] of D.files.entries()) {
     oldNext = h.o + h.oc; newNext = h.n + h.nc;
   });
   if (lines) addGap(lines.length, "", false, true);
-  const reveal = line => { const gap = gaps.find(g => g.has(line)); if (gap) gap.reveal(line); };
+  const reveal = line => { const gap = gaps.find(g => g.has(line)); const rest = gap && gap.reveal(line); if (rest) gaps.push(rest); };
   for (const c of state.comments) if (c.path === f.path && c.side !== "-") reveal(c.line);
   const lost = state.comments.filter(c => c.path === f.path && !drawn.has(c));
   if (lost.length) {
@@ -526,8 +652,12 @@ for (const [i, f] of D.files.entries()) {
   const item = el("li"), link = el("a"); link.href = "#f" + i;
   const mark = el("span", "cnt");
   const short = el("span", "name", f.path.split("/").pop()); short.title = f.path;
-  link.append(short, mark);
-  link.title = f.path;
+  const diffs = el("span", "diffs");
+  if (f.added) diffs.append(el("b", "", "+" + f.added));
+  if (f.removed) diffs.append(el("i", "", "−" + f.removed));
+  link.append(short, mark, diffs);
+  if (f.status !== "changed") link.classList.add(f.status === "new" ? "new" : "gone");
+  short.title = link.title = f.path + (f.status === "new" ? "\nНовый файл" : f.status === "changed" ? "" : "\nУдалённый файл");
   link.onclick = () => { if (state.closed.delete(f.path)) save(); };
   item.append(link);
   seen.onchange = () => {
@@ -550,6 +680,8 @@ for (const [i, f] of D.files.entries()) {
   }
   if (!D.files.length) at.append(el("p", "mute", "С раунда " + D.since + " код не менялся."));
 }
+
+applyMode();
 
 function buildTree() {
   const root = { dirs: new Map(), files: [] };
@@ -650,7 +782,7 @@ $("foldAll").onclick = () => {
   save();
 };
 const SIDE = 250, SIDE_MIN = 150, SIDE_CLOSE = 90;
-const side = { width: D.prefs.width || SIDE, open: D.prefs.open !== false, nav: D.prefs.nav || 0, navHeight: D.prefs.navHeight || 0 };
+const side = { width: D.prefs.width || SIDE, open: D.prefs.open !== false, nav: D.prefs.nav || 0, navHeight: D.prefs.navHeight || 0, mode };
 function applySide(store) {
   const max = Math.max(SIDE_MIN, innerWidth - 320);
   const width = Math.min(max, Math.max(SIDE_MIN, side.width));
@@ -693,11 +825,11 @@ $("grip").onpointerdown = e => {
 addEventListener("resize", () => { applySide(false); applyNav(false); });
 applySide(false);
 
-const KINDS = { class: "класс", struct: "структура", interface: "интерфейс", enum: "enum", record: "record", property: "свойство", method: "метод", field: "поле", event: "событие", constructor: "конструктор", "enum value": "значение enum", library: "вне проекта" };
+const KINDS = { local: "локальная переменная", parameter: "параметр", class: "класс", struct: "структура", interface: "интерфейс", enum: "enum", record: "record", property: "свойство", method: "метод", field: "поле", event: "событие", constructor: "конструктор", "enum value": "значение enum", library: "вне проекта" };
 const NAV_MIN = 260;
 const trail = [];
 function applyNav(store) {
-  const room = innerWidth - (side.open && innerWidth > 640 ? side.width : 0), under = room < 1000;
+  const room = innerWidth - (side.open && innerWidth > 640 ? side.width : 0), under = room < (mode === "split" ? 1500 : 1000);
   $("shell").classList.toggle("under", under);
   const height = Math.min(innerHeight - 160, Math.max(120, side.navHeight || innerHeight * .42));
   $("shell").style.setProperty("--navh", height + "px");
@@ -731,7 +863,11 @@ $("navGrip").onpointerdown = e => {
 const closeNav = () => { $("shell").classList.remove("withnav"); trail.length = 0; };
 $("navClose").onclick = closeNav;
 $("navBack").onclick = () => { trail.pop(); drawNav(); };
-addEventListener("keydown", e => { if (e.key === "Escape" && !e.defaultPrevented && !/^(TEXTAREA|INPUT)$/.test(e.target.tagName)) closeNav(); });
+addEventListener("keydown", e => {
+  if (e.defaultPrevented || /^(TEXTAREA|INPUT)$/.test(e.target.tagName)) return;
+  if (e.key === "F3" && same) { e.preventDefault(); stepSame(e.shiftKey ? -1 : 1); }
+  if (e.key === "Escape") same ? clearSame() : closeNav();
+});
 
 const get = (route, params) => fetch(D.base + route + "?" + new URLSearchParams(params)).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
 const shortPath = file => file.replace(/^Library\/PackageCache\/([^@/]+)@[^/]*/, "$1").replace(/^Assets\/Scripts\//, "");
@@ -758,12 +894,24 @@ function openPlace(file, line) {
   return get("/file", { file }).then(data => push({ file, line, text: data.text }), () => push({ title: file.split("/").pop(), message: "Не удалось открыть файл." }));
 }
 
-function inReview(file, line) {
+function lineNow(f, line) {
+  let shift = 0;
+  for (const h of f.hunks) {
+    if (h.o > line) break;
+    const row = h.rows.find(r => r.o === line);
+    if (row) return row.n;
+    shift = h.n + h.nc - h.o - h.oc;
+  }
+  return line + shift;
+}
+function inReview(file, line, old) {
   const v = views.find(x => x.f.path === file);
   if (!v) return;
   if (state.closed.delete(file)) save();
-  if (!v.sec.querySelector('[data-line="' + line + '"]')) v.reveal(line);
-  const row = v.sec.querySelector('[data-line="' + line + '"]') || v.sec;
+  const deleted = old && v.sec.querySelector('[data-old="' + line + '"]');
+  if (old && !deleted) line = lineNow(v.f, line);
+  if (!deleted && !v.sec.querySelector('[data-line="' + line + '"]')) v.reveal(line);
+  const row = deleted || v.sec.querySelector('[data-line="' + line + '"]') || v.sec;
   row.scrollIntoView({ block: row === v.sec ? "start" : "center" });
   if (row !== v.sec && $("shell").classList.contains("under")) scrollBy(0, $("nav").offsetHeight / 2);
   if (row !== v.sec) { row.classList.add("hit"); setTimeout(() => row.classList.remove("hit"), 1600); }
@@ -793,7 +941,10 @@ function refButton(item, name, depth) {
   const b = el("button", "ref");
   b.style.paddingLeft = 12 + (depth || 0) * 16 + "px";
   b.title = item.file ? item.file + ":" + item.line : "Исходника нет";
-  if (item.file) b.onclick = () => openPlace(item.file, item.line); else b.disabled = true;
+  const here = item.local && views.some(v => v.f.path === item.file);
+  if (here) b.onclick = () => inReview(item.file, item.line, item.old);
+  else if (item.file) b.onclick = () => openPlace(item.file, item.line);
+  else b.disabled = true;
   if (name === undefined) { b.append(el("strong", "", item.label || item.name), " ", el("span", "mute", KINDS[item.kind] + (item.file ? " · " + item.file.split("/").pop() + ":" + item.line : ""))); return b; }
   const code = el("code");
   item.text.split(new RegExp("(\\b" + name + "\\b)")).forEach(part => code.append(part === name ? el("mark", "", part) : part));
@@ -838,26 +989,129 @@ function drawSymbol(s, part) {
   $("navBody").scrollTop = 0;
 }
 
+const LIGHTS = ["same", "declared", "current"];
+const rowAt = (home, [side, line]) => home.querySelector('.row[data-' + side + '="' + line + '"]');
+function rangeAt(row, col, length) {
+  const range = document.createRange(), walker = document.createTreeWalker(row.querySelector(".src"), NodeFilter.SHOW_TEXT);
+  let at = 0, begun = false;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const next = at + node.length;
+    if (!begun && col < next) { range.setStart(node, col - at); begun = true; }
+    if (begun && col + length <= next) { range.setEnd(node, col + length - at); return range; }
+    at = next;
+  }
+  return null;
+}
+function clearSame() {
+  sameAsk++;
+  same = null;
+  for (const key of LIGHTS) CSS.highlights?.delete(key);
+  for (const bar of document.querySelectorAll(".same")) bar.remove();
+}
+function paintSame() {
+  if (!same) return;
+  if (!same.home.isConnected) { clearSame(); return; }
+  const lights = { same: [], declared: [], current: [] };
+  same.hits.forEach((hit, k) => {
+    const row = rowAt(same.home, hit), range = row && rangeAt(row, hit[2], same.name.length);
+    if (range) lights[k === same.at ? "current" : hit[3] ? "declared" : "same"].push(range);
+    if (range && row.twin) lights.same.push(rangeAt(row.twin, hit[2], same.name.length));
+  });
+  if (window.Highlight && CSS.highlights) for (const key of LIGHTS) CSS.highlights.set(key, new Highlight(...lights[key]));
+  same.count.textContent = same.at + 1 + " из " + same.hits.length;
+}
+function stepSame(step) {
+  same.at = (same.at + step + same.hits.length) % same.hits.length;
+  const hit = same.hits[same.at];
+  if (!rowAt(same.home, hit)) views.find(v => v.sec === same.home)?.reveal(hit[1]);
+  paintSame();
+  const row = rowAt(same.home, hit);
+  if (!row) return;
+  row.scrollIntoView({ block: "center" });
+  if ($("shell").classList.contains("under") && !same.home.closest("#nav")) scrollBy(0, $("nav").offsetHeight / 2);
+}
+function sameByName(home, name) {
+  const word = new RegExp("(?<![\\w@$])" + name.replace(/\$/g, "\\$") + "(?![\\w$])", "g"), full = views.find(v => v.sec === home)?.f.full;
+  const find = (text, line) => [...text.matchAll(word)].map(m => [line, m.index]);
+  const rows = side => [...home.querySelectorAll(".row[data-" + side + "]")].flatMap(r => find(r.querySelector(".src").textContent, Number(r.dataset[side])));
+  return { now: full === undefined ? rows("line") : full.split("\n").flatMap((s, i) => find(s, i + 1)), old: rows("old"), declared: null };
+}
+async function showSame(at) {
+  clearSame();
+  const ask = sameAsk, old = Boolean(at.old), line = at.old || at.line;
+  let found = null;
+  if (at.home.dataset.path.endsWith(".cs") && !D.past && !(D.since && old))
+    try { found = await get("/same", { file: at.home.dataset.path, line, col: at.col, name: at.name, ...(old ? { old: 1 } : {}) }); } catch { found = sameByName(at.home, at.name); }
+  else found = sameByName(at.home, at.name);
+  if (ask !== sameAsk || !found || !at.row.isConnected) return;
+  const isDeclared = (isOld, p) => found.declared && isOld === old && p[0] === found.declared[0] && p[1] === found.declared[1];
+  const hits = found.now.map(p => ({ key: p[0], hit: ["line", ...p, isDeclared(false, p)] }));
+  const all = D.since || !found.old.length ? [] : [...at.home.querySelectorAll(".row[data-line], .row[data-old]")];
+  if (!D.since) for (const p of found.old) {
+    const own = rowAt(at.home, ["old", p[0]]);
+    if (!own) continue;
+    const row = all.slice(all.indexOf(own)).find(r => r.dataset.line);
+    hits.push({ key: row ? row.dataset.line - 0.5 : Infinity, hit: ["old", ...p, isDeclared(true, p)] });
+  }
+  hits.sort((a, b) => a.key === b.key ? 0 : a.key - b.key);
+  const list = hits.map(h => h.hit), here = list.findIndex(h => h[0] === (old ? "old" : "line") && h[1] === line && h[2] === at.col);
+  if (here < 0) return;
+  const bar = el("span", "same"), count = el("span"), name = el("b", "", at.name);
+  name.title = at.name;
+  const button = (text, label, run) => { const b = el("button", "", text); b.title = label; b.setAttribute("aria-label", label); b.onclick = run; return b; };
+  bar.append(name, count, button("↑", "Предыдущее совпадение (Shift+F3)", () => stepSame(-1)), button("↓", "Следующее совпадение (F3)", () => stepSame(1)), button("×", "Убрать подсветку (Esc)", clearSame));
+  if (at.home.closest("#nav")) $("navTools").prepend(bar); else at.home.querySelector(".head .name").after(bar);
+  const view = views.find(v => v.sec === at.home), before = at.row.getBoundingClientRect().top;
+  if (view) for (const hit of list) if (!rowAt(at.home, hit)) view.reveal(hit[1]);
+  scrollBy(0, at.row.getBoundingClientRect().top - before);
+  same = { name: at.name, home: at.home, hits: list, at: here, count };
+  paintSame();
+}
+function wordUnder(e) {
+  const src = e.target.closest(".src"), shown = src && src.closest(".row"), row = shown && (shown.of || shown), home = src && src.closest("[data-path]");
+  if (!home || !COLORED.test(home.dataset.path) || e.target.closest(".k,.c")) return null;
+  const caret = document.caretPositionFromPoint ? document.caretPositionFromPoint(e.clientX, e.clientY) : null;
+  const legacy = caret ? null : document.caretRangeFromPoint?.(e.clientX, e.clientY);
+  const node = caret ? caret.offsetNode : legacy?.startContainer, offset = caret ? caret.offset : legacy?.startOffset;
+  if (!node || !src.contains(node)) return null;
+  const before = document.createRange();
+  before.setStart(src, 0); before.setEnd(node, offset);
+  const at = before.toString().length, word = [...src.textContent.matchAll(/[A-Za-z_$][\w$]*/g)].find(m => m.index <= at && at <= m.index + m[0].length);
+  return word ? { name: word[0], col: word.index, row, home, line: Number(row.dataset.line) || 0, old: Number(row.dataset.old) || 0 } : null;
+}
+
 function pick(target) {
-  const word = target.closest(".i"), row = word && word.closest(".row"), home = word && word.closest("[data-path]");
+  const word = target.closest(".i"), shown = word && word.closest(".row"), row = shown && (shown.of || shown), home = word && word.closest("[data-path]");
   if (!row || !home || D.past || D.since && !row.dataset.line) return null;
-  const at = { word, row, home, name: word.textContent, line: Number(row.dataset.line) || 0, inNav: Boolean(home.closest("#nav")) };
-  at.symbol = get("/symbol", { file: home.dataset.path, line: at.line, col: word.dataset.col, name: at.name });
+  const at = { word, row, home, name: word.textContent, col: Number(word.dataset.col), line: Number(row.dataset.line) || 0, old: Number(row.dataset.old) || 0, inNav: Boolean(home.closest("#nav")) };
+  at.symbol = get("/symbol", { file: home.dataset.path, line: at.old || at.line, col: at.col, name: at.name, ...(at.old ? { old: 1 } : {}) });
   at.symbol.catch(() => {});
   return at;
 }
 
 async function go(at, part) {
   if (!at.inNav) trail.length = 0;
-  if (!trail.length) { $("shell").classList.add("withnav"); $("navTitle").textContent = at.name; $("navBack").disabled = true; $("navTools").replaceChildren(); $("navBody").className = ""; $("navBody").replaceChildren(el("p", "say2", "Ищу…")); }
-  const nav = $("nav").getBoundingClientRect(), place = at.row.getBoundingClientRect();
-  if (!at.inNav && $("shell").classList.contains("under") && place.bottom > nav.top) scrollBy(0, place.bottom - nav.top + 60);
+  const search = trail.length ? 0 : setTimeout(() => {
+    $("shell").classList.add("withnav"); $("navTitle").textContent = at.name; $("navBack").disabled = true; $("navTools").replaceChildren(); $("navBody").className = ""; $("navBody").replaceChildren(el("p", "say2", "Ищу…"));
+  }, 300);
+  const keepVisible = () => {
+    const nav = $("nav").getBoundingClientRect(), place = at.row.getBoundingClientRect();
+    if (!at.inNav && $("shell").classList.contains("under") && nav.height && place.bottom > nav.top) scrollBy(0, place.bottom - nav.top + 60);
+  };
   let symbol = null;
-  try { symbol = await at.symbol; } catch { push({ title: at.name, message: "Поиск недоступен: окно ревью закрыто в чате." }); return; }
-  if (!symbol) { push({ title: at.name, message: "В проекте не нашлось. Это локальная переменная или код из Unity и .NET." }); return; }
+  try { symbol = await at.symbol; } catch { clearTimeout(search); push({ title: at.name, message: "Поиск недоступен: окно ревью закрыто в чате." }); return; }
+  clearTimeout(search);
+  if (!symbol) { push({ title: at.name, message: "В проекте не нашлось. Скорее всего, это код из Unity и .NET." }); return; }
   const def = symbol.defs[0];
-  if (part === "defs" && def && !(def.file === at.home.dataset.path && def.line === at.line)) openPlace(def.file, def.line);
+  if (part === "defs" && symbol.local && !at.inNav && def.line !== (at.old || at.line)) {
+    closeNav();
+    await showSame(at);
+    inReview(def.file, def.line, def.old);
+    return;
+  }
+  if (part === "defs" && def && !(def.file === at.home.dataset.path && def.line === (at.old || at.line))) await openPlace(def.file, def.line);
   else push({ symbol, part });
+  keepVisible();
 }
 
 const menu = $("menu");
@@ -878,12 +1132,12 @@ function openMenu(at, x, y) {
   };
   const items = {
     defs: item("Перейти к объявлению", "Ctrl+щелчок", () => go(at, "defs")),
-    usages: item("Найти использования", "", () => go(at, "usages")),
+    usages: item("Найти использования", "", () => { go(at, "usages"); showSame(at); }),
     children: item("Наследники и реализации", "", () => go(at, "children")),
     parents: item("Родители", "", () => go(at, "parents"))
   };
   const plus = at.row.querySelector(".plus");
-  menu.replaceChildren(...Object.values(items), el("hr"), ...(plus ? [item("Замечание к строке", "", () => plus.click())] : []),
+  menu.replaceChildren(item("Подсветить в файле", "Щелчок", () => showSame(at)), ...Object.values(items), el("hr"), ...(plus ? [item("Замечание к строке", "", () => plus.click())] : []),
     item("Копировать имя", "", () => navigator.clipboard.writeText(at.name).catch(() => { $("err").textContent = "Не удалось скопировать"; })));
   menu.hidden = false;
   menu.style.left = Math.max(4, Math.min(x, innerWidth - menu.offsetWidth - 6)) + "px";
@@ -917,7 +1171,12 @@ addEventListener("resize", closeMenu);
 addEventListener("blur", () => { closeMenu(); document.body.classList.remove("ctrl"); });
 for (const type of ["keydown", "keyup"]) addEventListener(type, e => document.body.classList.toggle("ctrl", e.ctrlKey || e.metaKey));
 document.addEventListener("click", e => {
-  if (!e.ctrlKey && !e.metaKey) return;
+  if (!e.ctrlKey && !e.metaKey) {
+    if (!e.target.closest(".src") || e.detail > 1 || !getSelection().isCollapsed) return;
+    const word = wordUnder(e);
+    word ? showSame(word) : clearSame();
+    return;
+  }
   const at = pick(e.target);
   if (at) go(at, "defs");
 });
@@ -952,9 +1211,15 @@ $("next").onclick = () => {
   save();
   const notes = [...document.querySelectorAll(".note:not(.done)")].filter(x => x.offsetParent);
   const at = notes.find(x => x.getBoundingClientRect().top > innerHeight / 2 + 5) || notes[0];
-  if (at) at.scrollIntoView({ block: "center" });
+  if (!at) return;
+  at.querySelector(".talk") || at.querySelector(".turnNote")?.click();
+  at.scrollIntoView({ block: "center" });
 };
 async function submit() {
+  for (const c of state.comments.filter(isOpen)) if (says.get(c.id)?.value.trim()) {
+    if (state.closed.delete(c.path)) save();
+    talks.get(c.id).dispatchEvent(new Event("show"));
+  }
   const open = [...document.querySelectorAll(".note textarea")].find(a => a.value.trim());
   if (open) { $("err").textContent = "Есть недописанный текст"; open.scrollIntoView({ block: "center" }); open.focus(); return; }
   clearTimeout(timer);

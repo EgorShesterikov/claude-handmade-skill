@@ -94,7 +94,8 @@ function serve(args) {
     return f.status === "changed" && texts && texts.after.length < FULL_LIMIT ? { ...f, full: texts.after } : f;
   });
 
-  const index = new CodeIndex(args.root, new Map(Object.entries(now.texts).filter(([, t]) => t).map(([f, t]) => [f, t.after])));
+  const side = key => new Map(Object.entries(now.texts).filter(([, t]) => t).map(([f, t]) => [f, t[key]]));
+  const index = new CodeIndex(args.root, side("after"), side("before"));
   let draft = saved.draft;
   let submitted = saved.submitted || 0;
   let rev = saved.rev || 0;
@@ -183,7 +184,7 @@ function serve(args) {
 
   const posts = {
     "/prefs": p => {
-      prefs = { width: Number(p.width) || 0, open: p.open !== false, nav: Number(p.nav) || 0, navHeight: Number(p.navHeight) || 0 };
+      prefs = { width: Number(p.width) || 0, open: p.open !== false, nav: Number(p.nav) || 0, navHeight: Number(p.navHeight) || 0, mode: p.mode === "split" ? "split" : "list" };
       fs.writeFileSync(prefsPath, JSON.stringify(prefs));
     },
     "/draft": p => {
@@ -261,8 +262,8 @@ function serve(args) {
       return fs.createReadStream(file).pipe(res);
     }
     if (req.method === "POST" && route === "/upload") return upload(req, query("name"), json, message => send(413, "text/plain", message));
-    if (req.method === "GET" && route === "/symbol")
-      return index.symbol(query("file"), Number(query("line")), Number(query("col")), query("name")).then(json, e => send(500, "text/plain", e.message));
+    if (req.method === "GET" && (route === "/symbol" || route === "/same"))
+      return index[route.slice(1)](query("file"), Number(query("line")), Number(query("col")), query("name"), Boolean(query("old"))).then(json, e => send(500, "text/plain", e.message));
     if (req.method === "GET" && route === "/file")
       return index.ready.then(() => {
         const parsed = index.files.get(query("file"));
